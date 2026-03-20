@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>10X AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <p class="eyebrow">10X Agentic RAG Pipeline</p>
+      <h1>Ask the filing.</h1>
+      <p class="lede">
+        A minimalist chat surface for the ingested 10-K, streamed directly from your FastAPI app.
+      </p>
+    </section>
+
+    <section class="panel">
+      <section id="chat-thread" class="chat-thread" aria-live="polite"></section>
+
+      <form id="query-form" class="query-form">
+        <label for="question" class="sr-only">Question</label>
+        <textarea
+          id="question"
+          name="question"
+          rows="3"
+          placeholder="What were the key business highlights this year?"
+          required
+        ></textarea>
+
+        <div class="actions">
+          <div class="status-wrap">
+            <span id="status" class="status" aria-live="polite"></span>
+          </div>
+          <div class="button-row">
+            <button id="clear-button" class="ghost" type="button">Clear</button>
+            <button type="submit" id="submit-button">Send</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

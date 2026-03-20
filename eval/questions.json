@@ -1,0 +1,27 @@
+[
+  {
+    "question": "If Apple’s total Net Sales for FY2025 were $400 Billion, what was the exact dollar value difference between Net Sales through indirect distribution channels and Net Sales through direct distribution channels?",
+    "expected_answer": "$80 Billion. (Indirect sales account for 60% of total net sales and direct sales account for 40% of total net sales. Calculation: (60% of $400B) - (40% of $400B) = $240B - $160B = $80B)",
+    "expected_citation": "P. 45 (or relevant Financial Data table)"
+  },
+  {
+    "question": "What was the year-over-year percentage change in Research and Development (R&D) expenses between Fiscal Year 2024 and Fiscal Year 2025?",
+    "expected_answer": "Full 10-K required. The model must extract R&D expense figures from the Consolidated Statement of Operations for both years and perform the calculation: [(FY2025 R&D - FY2024 R&D) / FY2024 R&D] * 100%.",
+    "expected_citation": "P. 39 (or relevant Consolidated Statement)"
+  },
+  {
+    "question": "Calculate the difference between GAAP Net Income and Non-GAAP Adjusted Net Income for the Greater China segment in FY 2025, using the reconciliation table in Note 2.",
+    "expected_answer": "Full 10-K required. The model must identify both figures from the notes/reconciliation tables and subtract the GAAP figure from the Non-GAAP figure.",
+    "expected_citation": "P. 88 (or relevant Note 2 Reconciliation)"
+  },
+  {
+    "question": "Determine the total Net Sales from Services (App Store, Apple Music, etc.) as a percentage of combined hardware sales (iPhone, MacBook, iPad) for the Americas segment in FY 2025.",
+    "expected_answer": "Full 10-K required. The model needs to pull Services Net Sales and Hardware Net Sales for the Americas segment and calculate: [Services Sales / (Services Sales + Hardware Sales)] * 100%.",
+    "expected_citation": "P. 48 (or relevant Segment Data table)"
+  },
+  {
+    "question": "What percentage of essential materials are obtained from a single or limited source, and how does the company's reliance on intellectual property rights mitigate the risk of aggressive pricing in competitive markets?",
+    "expected_answer": "Full 10-K required for the percentage. The model should state that the company relies on IP rights, including patents and trademarks, to differentiate its offerings. The calculation or figure must be extracted from the Risk Factors section or Notes.",
+    "expected_citation": "P. 11 (Risk Factors)"
+  }
+]
