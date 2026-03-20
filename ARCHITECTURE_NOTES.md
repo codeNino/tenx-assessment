@@ -2,16 +2,15 @@
 
 ## Table Handling During Ingestion
 
-The current ingestion pipeline uses `DoclingLoader(..., export_type="doc_chunks")`, then applies a semantic chunker. There is no custom table-specific parser in this codebase, so tables are handled indirectly through Docling's document extraction. In practice, that means table content is likely converted into structured text chunks before embedding, rather than being stored as native row-column objects.
+The ingestion pipeline now uses Docling primarily for structural extraction, then applies custom chunking logic in the app. We avoid relying on Docling's default hybrid tokenizer chunker and instead:
 
-After extraction, the pipeline:
+- sanitize extracted text before embeddings
+- detect table-like sections using heading cues, line shape, and numeric density
+- split table-heavy content differently from narrative content
+- preserve stable `start_index` and `end_index` offsets
+- attach metadata such as `section_type`, `contains_table`, `fiscal_years`, and `financial_terms`
 
-- merges very small chunks to avoid low-context fragments
-- extracts page and heading metadata
-- semantically re-chunks the content
-- stores each chunk with `page`, `heading`, `source`, and `chunk_id`
-
-That approach is good for retrieval, but it has a tradeoff: numeric tables may lose some strict tabular structure when converted into text. If higher table fidelity becomes important, the next step would be to add a dedicated table-normalization stage that preserves rows, columns, and headers explicitly in metadata or in a parallel structured store.
+This is still not a true relational table parser, but it is much better suited to financial statements and reconciliation tables than the earlier generic chunking approach. The remaining future improvement would be explicit row-column preservation for calculations that depend on exact table structure.
 
 ## Why This Embedding Model and Vector DB
 
@@ -22,6 +21,7 @@ The rationale is:
 - `text-embedding-3-large` is a strong general-purpose embedding model for semantic retrieval, especially when the documents are long, technical, and dense like SEC filings.
 - It reduces the chance that financially related sections with different wording but similar meaning are missed during retrieval.
 - Weaviate is a practical fit because it gives you vector storage, metadata filtering, retrieval integration, and straightforward local development in one system.
+- The updated design gets more value from Weaviate because retrieval now uses metadata such as source, section type, years, and finance terms instead of treating every chunk as plain text only.
 
 For this project, that combination is a sensible tradeoff between retrieval quality, implementation speed, and operational simplicity.
 
@@ -39,10 +39,12 @@ To scale this design, I would change both ingestion and retrieval architecture.
    Batch embedding calls, parallelize document parsing, and tune chunk sizes per document type.
 
 4. Improve retrieval strategy.
-   Add metadata filters and document-level narrowing so the system does not search all chunks equally for every query.
+   Extend the current finance-aware retriever into a production retrieval tier with metadata filters, query planners, and stronger reranking.
 
 5. Separate hot query traffic from ingestion traffic.
    Run the API, workers, and vector database as distinct scalable services.
 
+6. Add evaluation and regression gates.
+   Use the existing Ragas evaluation harness in CI so retrieval and ingestion changes are measured against benchmark questions before deployment.
 
-The current design is a solid prototype, but 10,000 documents needs background ingestion, stronger indexing discipline, and production-style operational separation.
+The current design is now a much stronger prototype than the original baseline, but 10,000 documents still needs background ingestion, stronger indexing discipline, and production-style operational separation.

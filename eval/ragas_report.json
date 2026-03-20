@@ -1,0 +1,67 @@
+{
+  "summary": {
+    "num_questions": 5,
+    "judge_model": "gpt-4o-mini",
+    "faithfulness": 0.12857142857142856,
+    "answer_relevancy": 0.0,
+    "faithfulness_scored": 5,
+    "answer_relevancy_scored": 5
+  },
+  "rows": [
+    {
+      "user_input": "If Apple\u2019s total Net Sales for FY2025 were $400 Billion, what was the exact dollar value difference between Net Sales through indirect distribution channels and Net Sales through direct distribution channels?",
+      "retrieved_contexts": [],
+      "reference_contexts": [
+        "P. 45 (or relevant Financial Data table)"
+      ],
+      "response": "The answer is not found in the provided documents. I could not locate a breakdown of Apple's FY2025 Net Sales by distribution channel (direct vs indirect) in the retrieved materials; only a total Net Sales figure is available. Therefore, the exact dollar difference cannot be determined from the provided data.",
+      "reference": "$80 Billion. (Indirect sales account for 60% of total net sales and direct sales account for 40% of total net sales. Calculation: (60% of $400B) - (40% of $400B) = $240B - $160B = $80B)",
+      "faithfulness": 0.0,
+      "answer_relevancy": 0.0
+    },
+    {
+      "user_input": "What was the year-over-year percentage change in Research and Development (R&D) expenses between Fiscal Year 2024 and Fiscal Year 2025?",
+      "retrieved_contexts": [],
+      "reference_contexts": [
+        "P. 39 (or relevant Consolidated Statement)"
+      ],
+      "response": "The answer is not found in the provided documents. I searched for R&D expense figures for Fiscal Year 2024 and Fiscal Year 2025 (including phrases like 'R&D expenses fiscal year 2025', 'research and development expenses fiscal year 2025', and similar) but did not retrieve any relevant data in the supplied context.",
+      "reference": "Full 10-K required. The model must extract R&D expense figures from the Consolidated Statement of Operations for both years and perform the calculation: [(FY2025 R&D - FY2024 R&D) / FY2024 R&D] * 100%.",
+      "faithfulness": 0.5,
+      "answer_relevancy": 0.0
+    },
+    {
+      "user_input": "Calculate the difference between GAAP Net Income and Non-GAAP Adjusted Net Income for the Greater China segment in FY 2025, using the reconciliation table in Note 2.",
+      "retrieved_contexts": [],
+      "reference_contexts": [
+        "P. 88 (or relevant Note 2 Reconciliation)"
+      ],
+      "response": "The answer is not found in the provided documents. I attempted to locate the reconciliation table in Note 2 for Greater China FY 2025 showing GAAP Net Income and Non-GAAP Adjusted Net Income, but no relevant data were retrieved.",
+      "reference": "Full 10-K required. The model must identify both figures from the notes/reconciliation tables and subtract the GAAP figure from the Non-GAAP figure.",
+      "faithfulness": 0.0,
+      "answer_relevancy": 0.0
+    },
+    {
+      "user_input": "Determine the total Net Sales from Services (App Store, Apple Music, etc.) as a percentage of combined hardware sales (iPhone, MacBook, iPad) for the Americas segment in FY 2025.",
+      "retrieved_contexts": [],
+      "reference_contexts": [
+        "P. 48 (or relevant Segment Data table)"
+      ],
+      "response": "Not found: The answer is not found in the provided documents. I attempted to locate FY2025 Americas segment Net Sales from Services (App Store, Apple Music, etc.) as a percentage of combined hardware sales (iPhone, MacBook, iPad) but could not retrieve the required figures due to tool usage limits. Please provide the FY2025 10-K or allow me to perform a fresh search with access to the documents, and I will compute the percentage and provide exact citations.",
+      "reference": "Full 10-K required. The model needs to pull Services Net Sales and Hardware Net Sales for the Americas segment and calculate: [Services Sales / (Services Sales + Hardware Sales)] * 100%.",
+      "faithfulness": 0.0,
+      "answer_relevancy": 0.0
+    },
+    {
+      "user_input": "What percentage of essential materials are obtained from a single or limited source, and how does the company's reliance on intellectual property rights mitigate the risk of aggressive pricing in competitive markets?",
+      "retrieved_contexts": [],
+      "reference_contexts": [
+        "P. 11 (Risk Factors)"
+      ],
+      "response": "Answer Summary:\nThe answer is not found in the provided documents. We searched for information on (1) the percentage of essential materials sourced from a single or limited source, and (2) how reliance on intellectual property rights might mitigate pricing risk in competitive markets. No explicit data or statements addressing these points appear in the retrieved SEC filings.\n\nEvidence (Cited Chunks):\nNo relevant excerpts found in the provided documents.\n\nAnalysis:\n- Retrieved sources did not contain a quantified percentage of essential materials from a single/limited source.\n- No statements links IP rights to mitigating aggressive pricing risk in competitive markets within the retrieved documents.\n- If you can specify a company, time period, or provide targeted keywords (e.g., supplier concentration %, single-source suppliers, IP-based pricing protections, competitive market pricing risks), I can re-search and aim to extract exact figures or disclosures.",
+      "reference": "Full 10-K required for the percentage. The model should state that the company relies on IP rights, including patents and trademarks, to differentiate its offerings. The calculation or figure must be extracted from the Risk Factors section or Notes.",
+      "faithfulness": 0.14285714285714285,
+      "answer_relevancy": 0.0
+    }
+  ]
+}

@@ -81,6 +81,26 @@ class PythonInputs(BaseModel):
     query: str = Field(description="code snippet to run")
 
 
+def _format_documents(documents) -> str:
+    formatted = []
+    for index, doc in enumerate(documents, start=1):
+        heading = doc.metadata.get("heading") or "Unknown"
+        page = doc.metadata.get("page")
+        section_type = doc.metadata.get("section_type") or "unknown"
+        formatted.append(
+            "\n".join(
+                [
+                    f"Document {index}",
+                    f"Page: {page}",
+                    f"Heading: {heading}",
+                    f"Section Type: {section_type}",
+                    f"Content:\n{doc.page_content}",
+                ]
+            )
+        )
+
+    return "\n\n".join(formatted)
+
 
 
 @tool("search_knowledge_base", description= "Search the knowledge base for relevant information.")
@@ -90,4 +110,5 @@ def search_knowledge_base(
 ) -> str:
   
     retriever = runtime.context.retriever
-    return retriever.invoke(query)
+    documents = retriever.invoke(query)
+    return _format_documents(documents)

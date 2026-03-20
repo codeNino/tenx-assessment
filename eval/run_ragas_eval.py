@@ -1,13 +1,17 @@
 import argparse
+from copy import deepcopy
 import json
+import math
 from pathlib import Path
 from statistics import mean
 
 from datasets import Dataset
 from ragas import evaluate
-from ragas.metrics.collections import answer_relevancy, faithfulness
+from ragas.metrics import answer_relevancy, faithfulness
+from langchain_openai import ChatOpenAI
 
-from internal.core.factory import embeddings, llm, service, weaviate_client
+from internal.config.secret import SecretManager
+from internal.core.factory import embeddings, service, weaviate_client
 
 
 def load_questions(path: Path) -> list[dict]:
@@ -35,8 +39,10 @@ def load_questions(path: Path) -> list[dict]:
 def build_dataset(items: list[dict]) -> Dataset:
     rows = []
 
-    for item in items:
+    for index, item in enumerate(items, start=1):
         question = item["question"]
+        print(f"[{index}/{len(items)}] Generating answer for evaluation")
+        service.reset_history()
         response = service.ask_agent(question)
         contexts = service.retrieve_contexts(question)
 
@@ -71,41 +77,78 @@ def main():
         default="eval/ragas_report.json",
         help="Where to write the evaluation report JSON.",
     )
+    parser.add_argument(
+        "--judge-model",
+        default="gpt-4o-mini",
+        help="OpenAI model to use as the Ragas judge.",
+    )
     args = parser.parse_args()
 
     question_path = Path(args.questions)
     output_path = Path(args.output)
 
-    questions = load_questions(question_path)
-    dataset = build_dataset(questions)
+    try:
+        judge_llm = ChatOpenAI(
+            model=args.judge_model,
+            api_key=SecretManager.OPENAI_KEY,
+            temperature=0,
+            max_completion_tokens=1200,
+        )
+        faithfulness_metric = deepcopy(faithfulness)
+        faithfulness_metric.llm = judge_llm
 
-    result = evaluate(
-        dataset=dataset,
-        metrics=[faithfulness, answer_relevancy],
-        llm=llm,
-        embeddings=embeddings,
-        show_progress=True,
-    )
+        answer_relevancy_metric = deepcopy(answer_relevancy)
+        answer_relevancy_metric.llm = judge_llm
+        answer_relevancy_metric.embeddings = embeddings
 
-    rows = result.to_pandas().to_dict(orient="records")
-    summary = {
-        "num_questions": len(rows),
-        "faithfulness": mean(row["faithfulness"] for row in rows),
-        "answer_relevancy": mean(row["answer_relevancy"] for row in rows),
-    }
+        metrics = [faithfulness_metric, answer_relevancy_metric]
 
-    report = {
-        "summary": summary,
-        "rows": rows,
-    }
+        questions = load_questions(question_path)
+        dataset = build_dataset(questions)
 
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(report, indent=2))
+        result = evaluate(
+            dataset=dataset,
+            metrics=metrics,
+            llm=judge_llm,
+            embeddings=embeddings,
+            show_progress=True,
+            raise_exceptions=False,
+        )
 
-    print(json.dumps(summary, indent=2))
-    print(f"Full report written to {output_path}")
+        rows = result.to_pandas().to_dict(orient="records")
+        valid_faithfulness = [
+            row["faithfulness"]
+            for row in rows
+            if isinstance(row.get("faithfulness"), (int, float))
+            and not math.isnan(row["faithfulness"])
+        ]
+        valid_answer_relevancy = [
+            row["answer_relevancy"]
+            for row in rows
+            if isinstance(row.get("answer_relevancy"), (int, float))
+            and not math.isnan(row["answer_relevancy"])
+        ]
+        summary = {
+            "num_questions": len(rows),
+            "judge_model": args.judge_model,
+            "faithfulness": mean(valid_faithfulness) if valid_faithfulness else None,
+            "answer_relevancy": mean(valid_answer_relevancy) if valid_answer_relevancy else None,
+            "faithfulness_scored": len(valid_faithfulness),
+            "answer_relevancy_scored": len(valid_answer_relevancy),
+        }
 
-    weaviate_client.close()
+        report = {
+            "summary": summary,
+            "rows": rows,
+        }
+
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(json.dumps(report, indent=2))
+
+        print(json.dumps(summary, indent=2))
+        print(f"Full report written to {output_path}")
+    finally:
+        weaviate_client.close()
 
 
 if __name__ == "__main__":

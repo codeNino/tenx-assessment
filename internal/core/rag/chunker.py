@@ -1,5 +1,6 @@
 import copy
 import re
+import unicodedata
 from typing import Any, Dict, Iterable, List, Literal, Optional, Sequence, Tuple, cast
 
 import numpy as np
@@ -8,6 +9,17 @@ from langchain_community.utils.math import (
 )
 from langchain_core.documents import BaseDocumentTransformer, Document
 from langchain_core.embeddings import Embeddings
+
+
+def sanitize_text(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text)
+    text = text.replace("\x00", " ")
+    text = "".join(
+        char
+        for char in text
+        if unicodedata.category(char) != "Cs"
+    )
+    return text.encode("utf-8", errors="ignore").decode("utf-8").strip()
 
 
 def combine_sentences(sentences: List[dict], buffer_size: int = 1) -> List[dict]:
@@ -195,7 +207,9 @@ class SemanticChunker(BaseDocumentTransformer):
         """Split text into multiple components."""
 
         _sentences = [
-            {"sentence": x, "index": i} for i, x in enumerate(single_sentences_list)
+            {"sentence": sanitize_text(x), "index": i}
+            for i, x in enumerate(single_sentences_list)
+            if sanitize_text(x)
         ]
         sentences = combine_sentences(_sentences, self.buffer_size)
         embeddings = self.embeddings.embed_documents(
@@ -207,7 +221,7 @@ class SemanticChunker(BaseDocumentTransformer):
         return calculate_cosine_distances(sentences)
 
     def _get_single_sentences_list(self, text: str) -> List[str]:
-        return re.split(self.sentence_split_regex, text)
+        return re.split(self.sentence_split_regex, sanitize_text(text))
 
     def split_text(
         self,
@@ -277,14 +291,28 @@ class SemanticChunker(BaseDocumentTransformer):
         _metadatas = metadatas or [{}] * len(texts)
         documents = []
         for i, text in enumerate(texts):
-            start_index = 0
+            text = sanitize_text(text)
+            search_from = 0
             for chunk in self.split_text(text):
                 metadata = copy.deepcopy(_metadatas[i])
+                normalized_chunk = sanitize_text(chunk)
+                found_at = text.find(normalized_chunk, search_from)
+
+                # Fall back to a global search if local ordering drifted slightly.
+                if found_at == -1:
+                    found_at = text.find(normalized_chunk)
+
+                if found_at == -1:
+                    found_at = search_from
+
+                end_index = found_at + len(normalized_chunk)
+
                 if self._add_start_index:
-                    metadata["start_index"] = start_index
-                new_doc = Document(page_content=chunk, metadata=metadata)
+                    metadata["start_index"] = found_at
+                    metadata["end_index"] = end_index
+                new_doc = Document(page_content=normalized_chunk, metadata=metadata)
                 documents.append(new_doc)
-                start_index += len(chunk)
+                search_from = end_index
         return documents
 
     def split_documents(self, documents: Iterable[Document]) -> List[Document]:

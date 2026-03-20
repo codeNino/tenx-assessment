@@ -1,4 +1,4 @@
-.PHONY: run-microservice clean-microservice
+.PHONY: run-microservice clean-microservice run-eval
 
 
 run-microservice:
@@ -6,3 +6,6 @@ run-microservice:
 
 clean-microservice:
 	docker compose down --volumes --rmi local
+
+run-eval:
+	uv run python -m eval.run_ragas_eval

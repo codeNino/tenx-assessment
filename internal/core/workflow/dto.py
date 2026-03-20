@@ -1,13 +1,11 @@
 from pydantic import BaseModel, Field
 from dataclasses import dataclass
-from typing import Optional
-
-from langchain_core.vectorstores.base import VectorStoreRetriever
+from typing import Any, Optional
 
 
 @dataclass
 class ToolContext:
-    retriever: VectorStoreRetriever
+    retriever: Any
 
 
 
@@ -21,5 +19,6 @@ class AgentResponse(BaseModel):
             default=None
     )
     citation_source_page: Optional[int] = Field(
-        description="Page Number associated with most relevant context found from knowledge base critical to answer"
+        description="Page Number associated with most relevant context found from knowledge base critical to answer",
+        default=None
     )

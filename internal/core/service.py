@@ -2,17 +2,13 @@ import asyncio
 
 from .rag.database import VectorDBHandler
 from .rag.ingestion import IngestionHandler
+from .rag.retriever import FinancialRetriever
 from langchain_core.language_models import BaseLanguageModel
 
 from typing import Any, AsyncIterator, List
 from langchain_core.messages import BaseMessage, HumanMessage, AIMessage
 
-from langchain_classic.retrievers.contextual_compression import (
-    ContextualCompressionRetriever,
-)
-
 from loguru import logger
-from langchain_classic.retrievers.document_compressors import LLMListwiseRerank
 
 from .workflow.agent import get_tenx_agent, AgentResponse, ToolContext
 
@@ -22,17 +18,18 @@ class TenXService:
         self._db = db
         self._ingestor = ingestor
         self._agent = get_tenx_agent(llm)
-        self._retriever = ContextualCompressionRetriever(
-                base_compressor=LLMListwiseRerank.from_llm(llm), 
-                base_retriever=db.get_hybrid_retriever()
-            )
+        self._retriever = FinancialRetriever(
+            focused_retriever=db.get_similarity_retriever(k=12),
+            exploratory_retriever=db.get_mmr_retriever(k=18, fetch_k=36),
+            top_k=8,
+        )
         self._history : List[BaseMessage] = []
 
     def _build_tool_context(self) -> ToolContext:
         return ToolContext(retriever=self._retriever)
 
     def _build_messages(self, query: str) -> List[BaseMessage]:
-        return self._history + [HumanMessage(query)]
+        return [HumanMessage(query)]
 
     def _progress_message_for_event(self, event: dict[str, Any]) -> str | None:
         event_type = event.get("event")
@@ -111,7 +108,11 @@ class TenXService:
             chunks = self._ingestor.extract_and_semantic_chunk(uri)
             doc_ids = [doc.metadata.get("chunk_id") for doc in chunks]
             store = self._db.get_store()
-            store.add_documents(chunks, ids=doc_ids)
+            inserted_ids = store.add_documents(chunks, ids=doc_ids)
+            if len(inserted_ids) != len(chunks):
+                raise RuntimeError(
+                    f"Inserted {len(inserted_ids)} of {len(chunks)} chunks for {uri}"
+                )
             logger.success(f"Successfully ingested document : {uri}")
         except Exception as e:
             logger.error(str(e))
@@ -121,12 +122,14 @@ class TenXService:
         messages = self._build_messages(query)
         agent_response: AgentResponse = self._agent.invoke({"messages": messages}, 
         context=self._build_tool_context()).get("structured_response")
-        self._history.extend([HumanMessage(query), AIMessage(agent_response.message)])
         return agent_response
 
     def retrieve_contexts(self, query: str) -> List[str]:
         docs = self._retriever.invoke(query)
         return [doc.page_content for doc in docs]
+
+    def reset_history(self):
+        self._history = []
 
     async def stream_agent(self, query: str) -> AsyncIterator[dict[str, Any]]:
         messages = self._build_messages(query)
@@ -156,8 +159,6 @@ class TenXService:
 
         if structured_response is None:
             raise RuntimeError("Agent did not return a structured response.")
-
-        self._history.extend([HumanMessage(query), AIMessage(structured_response.message)])
 
         for chunk in self._stream_chunks(structured_response.message):
             yield {"type": "token", "content": chunk}
